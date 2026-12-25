@@ -1,52 +1,83 @@
+
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { registerUser } from "../services/authService";
 
 function Register() {
+  const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
     password: "",
-    role: "JobSeeker"
+    role: "JobSeeker",
   });
 
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+    const { name, value } = e.target;
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   };
 
-  
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    console.log("Registration Data:", formData);
+    setError("");
+    setLoading(true);
 
-    alert("Registration form submitted!");
+    try {
+      const data = await registerUser(formData);
+
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("user", JSON.stringify(data.user));
+
+      alert("Registration successful!");
+
+      if (data.user.role === "Employer") {
+        navigate("/employer/dashboard");
+      } else {
+        navigate("/dashboard");
+      }
+    } catch (error) {
+      setError(
+        error.response?.data?.message ||
+        "Registration failed. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
-
   return (
-    <div className="auth-container">
+    <div className="container py-5">
+      <div
+        className="card shadow p-4 mx-auto"
+        style={{ maxWidth: "500px" }}
+      >
+        <h2 className="text-center fw-bold mb-4">
+          Create Account
+        </h2>
 
-      <div className="auth-card">
-
-        <h2>Create Account</h2>
-
-        <p>Join JobConnect and start your journey.</p>
+        {error && (
+          <div className="alert alert-danger">
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit}>
-
           <div className="mb-3">
-            <label>Full Name</label>
+            <label className="form-label">Full Name</label>
 
             <input
               type="text"
               name="fullName"
               className="form-control"
-              placeholder="Enter full name"
               value={formData.fullName}
               onChange={handleChange}
               required
@@ -54,13 +85,12 @@ function Register() {
           </div>
 
           <div className="mb-3">
-            <label>Email Address</label>
+            <label className="form-label">Email</label>
 
             <input
               type="email"
               name="email"
               className="form-control"
-              placeholder="Enter email"
               value={formData.email}
               onChange={handleChange}
               required
@@ -68,22 +98,21 @@ function Register() {
           </div>
 
           <div className="mb-3">
-            <label>Password</label>
+            <label className="form-label">Password</label>
 
             <input
               type="password"
               name="password"
               className="form-control"
-              placeholder="Create password"
               value={formData.password}
               onChange={handleChange}
-              minLength={6}
+              minLength="6"
               required
             />
           </div>
 
           <div className="mb-3">
-            <label>Select Account Type</label>
+            <label className="form-label">Register As</label>
 
             <select
               name="role"
@@ -96,19 +125,20 @@ function Register() {
             </select>
           </div>
 
-          <button className="btn btn-primary w-100">
-            Register
+          <button
+            type="submit"
+            className="btn btn-primary w-100"
+            disabled={loading}
+          >
+            {loading ? "Registering..." : "Register"}
           </button>
-
         </form>
 
-        <p className="mt-3 text-center">
+        <p className="text-center mt-3 mb-0">
           Already have an account?{" "}
           <Link to="/login">Login</Link>
         </p>
-
       </div>
-
     </div>
   );
 }

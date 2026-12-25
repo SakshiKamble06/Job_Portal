@@ -1,39 +1,49 @@
-import jwt from "jsonwebtoken";
-import User from "../models/User.js";
+const jwt = require("jsonwebtoken");
+const User = require("../models/userModel");
 
 const authMiddleware = async (req, res, next) => {
   try {
-    const authHeader = req.headers.authorization;
+    // Read JWT from HTTP-only cookie
+    const token = req.cookies?.token;
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    if (!token) {
       return res.status(401).json({
         success: false,
-        message: "Unauthorized. Token missing.",
+        msg: "Unauthorized. Please login first.",
       });
     }
 
-    const token = authHeader.split(" ")[1];
+    // Verify JWT
+    const decoded = jwt.verify(
+      token,
+      process.env.SECRET_KEY
+    );
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    const user = await User.findById(decoded.id).select("-password");
+    // Find user in MongoDB
+    const user = await User.findById(decoded.id).select(
+      "-password"
+    );
 
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: "User not found",
+        msg: "User not found",
       });
     }
 
-    req.user = user;
+    req.user = {
+      id: user._id,
+      role: user.role,
+    };
 
     next();
+
   } catch (error) {
-    res.status(401).json({
+    return res.status(401).json({
       success: false,
-      message: "Invalid or expired token",
+      msg: "Invalid or expired token",
     });
   }
 };
 
-export default authMiddleware;
+module.exports = authMiddleware;

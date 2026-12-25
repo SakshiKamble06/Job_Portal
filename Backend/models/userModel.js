@@ -1,4 +1,5 @@
-import mongoose from "mongoose";
+
+const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema(
   {
@@ -13,6 +14,7 @@ const userSchema = new mongoose.Schema(
       required: true,
       unique: true,
       lowercase: true,
+      trim: true,
     },
 
     password: {
@@ -23,12 +25,13 @@ const userSchema = new mongoose.Schema(
 
     phone: {
       type: String,
+      default: "",
     },
 
     role: {
       type: String,
-      enum: ["jobseeker", "employer", "admin"],
-      default: "jobseeker",
+      enum: ["JobSeeker", "Employer", "Admin"],
+      default: "JobSeeker",
     },
 
     profileImage: {
@@ -41,4 +44,6 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-export default mongoose.model("User", userSchema);
+const User = mongoose.model("User", userSchema);
+
+module.exports = User;

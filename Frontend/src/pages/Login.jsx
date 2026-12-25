@@ -1,50 +1,83 @@
+
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { loginUser } from "../services/authService";
 
 function Login() {
+  const navigate = useNavigate();
 
-  // Store form input values
   const [formData, setFormData] = useState({
     email: "",
-    password: ""
+    password: "",
   });
 
-  // Handle input changes
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+    const { name, value } = e.target;
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   };
 
-  // Handle form submission
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    console.log("Login Data:", formData);
+    setError("");
+    setLoading(true);
 
-    alert("Login form submitted successfully!");
+    try {
+      const data = await loginUser(formData);
+
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("user", JSON.stringify(data.user));
+
+      alert("Login successful!");
+
+      if (data.user.role === "Admin") {
+        navigate("/admin/dashboard");
+      } else if (data.user.role === "Employer") {
+        navigate("/employer/dashboard");
+      } else {
+        navigate("/dashboard");
+      }
+    } catch (error) {
+      setError(
+        error.response?.data?.message ||
+        "Login failed. Check your email and password."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="auth-container">
+    <div className="container py-5">
+      <div
+        className="card shadow p-4 mx-auto"
+        style={{ maxWidth: "450px" }}
+      >
+        <h2 className="text-center fw-bold mb-4">
+          Login to JobConnect
+        </h2>
 
-      <div className="auth-card">
-
-        <h2>Welcome Back!</h2>
-
-        <p>Login to find your dream job.</p>
+        {error && (
+          <div className="alert alert-danger">
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit}>
-
           <div className="mb-3">
-            <label>Email Address</label>
+            <label className="form-label">Email Address</label>
 
             <input
               type="email"
               name="email"
               className="form-control"
-              placeholder="Enter your email"
               value={formData.email}
               onChange={handleChange}
               required
@@ -52,32 +85,32 @@ function Login() {
           </div>
 
           <div className="mb-3">
-            <label>Password</label>
+            <label className="form-label">Password</label>
 
             <input
               type="password"
               name="password"
               className="form-control"
-              placeholder="Enter password"
               value={formData.password}
               onChange={handleChange}
               required
             />
           </div>
 
-          <button className="btn btn-primary w-100">
-            Login
+          <button
+            type="submit"
+            className="btn btn-primary w-100"
+            disabled={loading}
+          >
+            {loading ? "Logging in..." : "Login"}
           </button>
-
         </form>
 
-        <p className="mt-3 text-center">
+        <p className="text-center mt-3 mb-0">
           Don't have an account?{" "}
           <Link to="/register">Register</Link>
         </p>
-
       </div>
-
     </div>
   );
 }
